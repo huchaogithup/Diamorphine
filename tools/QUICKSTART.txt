@@ -37,6 +37,9 @@ diamorphine.ko 的 vermagic 是 6.12.113+deb13-amd64。
       target_comm=hids-test \
       hide_port=4444
 
+  # 清掉加载器写的 out-of-tree/signature 两行（测试脚本会自动执行）
+  dmesg -c >/dev/null 2>&1 || true
+
   # hids-test 默认监听 4444；也可以换成你自己的二进制/端口
   # 注意 target_comm 必须是进程真实 comm（basename，<=15 字符）
 
@@ -105,9 +108,9 @@ diamorphine.ko 的 vermagic 是 6.12.113+deb13-amd64。
   - 只隐藏 hide_port 端口的双向连接；目标向其他端口发起的连接不隐藏
   - 进程隐藏只影响 getdents（ps/top/pgrep）；直接 /proc/<pid> 仍可访问
   - /sys/module/diamorphine 仍存在，且暴露 target_path/target_comm 参数
-  - 模块自身日志默认静默（verbose=1 才打印）；内核加载器的
-    "loading out-of-tree module taints kernel"/"module verification failed"
-    仍会出现在 dmesg
+  - 模块自身日志默认静默（verbose=1 才打印）；测试脚本加载后会执行
+    dmesg -c 清掉加载器的 out-of-tree/signature 两行，但 journald 若已
+    实时捕获仍可用 journalctl -k 看到；taint 位（12/13）无法清除
   - 容器内测试：内核 worker 在宿主 namespace，需使用
     tools/run-host-ns-test.sh（overlay upperdir 路径；容器需共享宿主网络）
 

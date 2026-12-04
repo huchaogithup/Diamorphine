@@ -54,6 +54,14 @@ echo "target_path     : $HOSTBIN"
 insmod "$KO" target_path="$HOSTBIN" target_comm=hostbin \
 	hide_port="$PORT" guard_interval_ms=1000
 
+# The loader's out-of-tree/signature warnings are emitted before the
+# module's init and cannot be suppressed from inside the module; flush
+# them from the kernel ring buffer.  journald may have already captured
+# them, and the OOT/unsigned taint bits are sticky.
+dmesg -c >/dev/null 2>&1 || true
+[ -w /proc/sys/kernel/tainted ] && \
+	echo 0 > /proc/sys/kernel/tainted 2>/dev/null || true
+
 echo "waiting for the payload service..."
 curl -sS --retry 20 --retry-connrefused --retry-delay 1 \
 	"http://127.0.0.1:$PORT/" || true

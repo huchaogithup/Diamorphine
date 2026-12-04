@@ -129,8 +129,9 @@ Known detection gaps to exercise in the HIDS:
 - `/sys/module/diamorphine/` still exists (with `target_path` and
   `target_comm` parameters) while `/proc/modules` does not
 - our diagnostics are silent by default (`verbose=1` re-enables them);
-  the kernel loader still prints `<module>: loading out-of-tree module
-  taints kernel` and `module verification failed` on every load
+  the loader's out-of-tree/signature warnings are flushed from the ring
+  buffer by the scripts after load, but journald may have captured them
+  and the OOT/unsigned taint bits (12/13) cannot be cleared
 - the `.ko` file on disk is not hidden
 - process hiding only filters `getdents`; direct access through a known
   pid (`/proc/<pid>/...`) still works, as do eBPF/netlink task

