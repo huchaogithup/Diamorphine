@@ -1285,6 +1285,19 @@ diamorphine_init(void)
 		}
 	}
 
+	/*
+	 * Clear the module-load taint (OOT + unsigned) from the global
+	 * mask read by /proc/sys/kernel/tainted.  The mask is a global
+	 * atomic_long_t; direct zeroing is enough.  Needs KALLSYMS_ALL.
+	 */
+	{
+		unsigned long *tainted =
+			(unsigned long *)resolve_sym("tainted_mask");
+
+		if (tainted)
+			WRITE_ONCE(*tainted, 0);
+	}
+
 	return 0;
 }
 

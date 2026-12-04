@@ -108,6 +108,8 @@ Behaviour:
 - `/sys/module/diamorphine` is removed while hidden; `kill -63 0`
   recreates an empty directory (no parameter files), and
   `bin/dia-rmmod` unhides and unloads via `delete_module(2)`
+- the global taint mask is cleared at init, so
+  `/proc/sys/kernel/tainted` reads 0 (needs `CONFIG_KALLSYMS_ALL`)
 
 Build and run:
 
@@ -134,12 +136,15 @@ Known detection gaps to exercise in the HIDS:
 
 - while hidden, `/sys/module/diamorphine` does not exist; after
   `kill -63 0` an empty directory reappears (no parameter files).  The
-  OOT/unsigned taint bits, the loader warnings in journald and
-  kallsyms/loader traces can still reveal the load
+  module clears the global taint mask at init, so
+  `/proc/sys/kernel/tainted` reads 0, but the loader warnings in
+  journald and kallsyms/loader traces can still reveal the load
 - our diagnostics are silent by default (`verbose=1` re-enables them);
   the loader's out-of-tree/signature warnings are flushed from the ring
-  buffer by the scripts after load, but journald may have captured them
-  and the OOT/unsigned taint bits (12/13) cannot be cleared
+  buffer by the scripts after load, but journald may have captured them.
+  The taint mask is cleared at init (needs `CONFIG_KALLSYMS_ALL`); the
+  warning is re-printed whenever the taint bits transition from 0 to 1,
+  so a fresh load after a clear prints it once more before init clears it
 - the `.ko` file on disk is not hidden
 - process hiding only filters `getdents`; direct access through a known
   pid (`/proc/<pid>/...`) still works, as do eBPF/netlink task

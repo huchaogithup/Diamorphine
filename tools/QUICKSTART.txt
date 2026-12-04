@@ -111,8 +111,9 @@ diamorphine.ko 的 vermagic 是 6.12.113+deb13-amd64。
   - 隐藏时 /sys/module/diamorphine 不存在；kill -63 0 会重建为空目录
     （无参数文件），所以卸载请用 bin/dia-rmmod（直接 delete_module）
   - 模块自身日志默认静默（verbose=1 才打印）；测试脚本加载后会执行
-    dmesg -c 清掉加载器的 out-of-tree/signature 两行，但 journald 若已
-    实时捕获仍可用 journalctl -k 看到；taint 位（12/13）无法清除
+    dmesg -c 清掉加载器的 out-of-tree/signature 两行；taint 掩码在模块
+    初始化时被清零（/proc/sys/kernel/tainted 为 0，需 KALLSYMS_ALL），
+    但 journald 若已实时捕获，journalctl -k 仍能看到那两行
   - 容器内测试：内核 worker 在宿主 namespace，需使用
     tools/run-host-ns-test.sh（overlay upperdir 路径；容器需共享宿主网络）
 
