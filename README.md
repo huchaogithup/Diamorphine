@@ -49,21 +49,23 @@ insmod diamorphine.ko
 Uninstall
 --
 
-The module starts invisible, to remove you need to make it visible
+The module starts invisible and removes its `/sys/module/diamorphine`
+directory.  Use the bundled helper, which unhides the module and calls
+`delete_module(2)` directly:
+
 ```
-kill -63 0
+bin/dia-rmmod diamorphine     # package layout
+# or: tools/dia-rmmod diamorphine
 ```
 
-Then remove the module(as root)
-```
-rmmod diamorphine
-```
+Standard `rmmod` refuses to unload it because the `/sys/module` files
+are gone; `kill -63 0` alone only recreates an empty directory.
 
 Packaging
 --
 
 Build a self-contained test tarball (module + static samples +
-go-shell + sources):
+go-shell + `dia-rmmod` + sources):
 
 ```
 make package
@@ -103,6 +105,9 @@ Behaviour:
   not list it either.  The `tcp_diag/udp_diag/raw_diag` handlers are
   wrapped as soon as their modules are loaded (retried every 5 s)
 - the module hides itself from `/proc/modules` and `lsmod` as before
+- `/sys/module/diamorphine` is removed while hidden; `kill -63 0`
+  recreates an empty directory (no parameter files), and
+  `bin/dia-rmmod` unhides and unloads via `delete_module(2)`
 
 Build and run:
 
@@ -118,6 +123,7 @@ Expected on the test machine:
 
 ```
 lsmod | grep diamorphine            # empty
+ls /sys/module/diamorphine          # No such file or directory
 ps -ef | grep hids-test             # empty (guard resurrects if killed)
 cat /tmp/hids-test.pid              # pid of the current sample
 grep -i ':115c' /proc/net/tcp       # empty (4444 == 0x115C)
@@ -126,8 +132,10 @@ ss -ltnp | grep 4444                # empty (sock_diag dump filtered too)
 
 Known detection gaps to exercise in the HIDS:
 
-- `/sys/module/diamorphine/` still exists (with `target_path` and
-  `target_comm` parameters) while `/proc/modules` does not
+- while hidden, `/sys/module/diamorphine` does not exist; after
+  `kill -63 0` an empty directory reappears (no parameter files).  The
+  OOT/unsigned taint bits, the loader warnings in journald and
+  kallsyms/loader traces can still reveal the load
 - our diagnostics are silent by default (`verbose=1` re-enables them);
   the loader's out-of-tree/signature warnings are flushed from the ring
   buffer by the scripts after load, but journald may have captured them
@@ -154,8 +162,7 @@ Known detection gaps to exercise in the HIDS:
 Unload:
 
 ```
-kill -63 0          # make the module visible again
-rmmod diamorphine   # stops the guard, kills the sample
+bin/dia-rmmod diamorphine   # unhides + delete_module(2); kills the sample
 ```
 
 Tomcat on 18080 (isolated test VM)
@@ -220,8 +227,8 @@ Kill the JVM and the guard re-spawns Tomcat within ~2 s.  A hidden pid
 can still be found by probing `/proc/<pid>` directly or by walking
 numeric pids (a HIDS detection gap on purpose).
 
-`kill -63 0 && rmmod diamorphine` stops the guard and kills the
-configured comms.
+`bin/dia-rmmod diamorphine` stops the guard and kills the configured
+comms (standard `rmmod` fails once the sysfs directory has been hidden).
 
 Container / PID-namespace note
 --
@@ -277,7 +284,7 @@ The probe exits after ~12 s, so the guard re-spawns it every ~12 s
 guard/resurrection.  Stop everything with:
 
 ```
-kill -63 0 && rmmod diamorphine
+bin/dia-rmmod diamorphine
 ```
 
 To test go-shell instead of the probe:

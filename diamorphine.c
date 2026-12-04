@@ -1,5 +1,6 @@
 #include <linux/sched.h>
 #include <linux/module.h>
+#include <linux/kobject.h>
 #include <linux/syscalls.h>
 #include <linux/dirent.h>
 #include <linux/slab.h>
@@ -418,10 +419,44 @@ tidy(void)
 static struct list_head *module_previous;
 static short module_hidden = 0;
 
+static void (*dia_sysfs_remove_dir)(struct kobject *kobj);
+static int (*dia_sysfs_create_dir_ns)(struct kobject *kobj, const void *ns);
+
+/*
+ * Remove only the sysfs directory, not the kobject bookkeeping: the
+ * parent/kset stay intact, so kill -63 can recreate the directory and
+ * the normal module teardown works on rmmod.  Both symbols are
+ * unexported, so resolve them through kallsyms.
+ */
+static void
+module_sysfs_hide(void)
+{
+	struct kobject *kobj = &THIS_MODULE->mkobj.kobj;
+
+	if (!dia_sysfs_remove_dir)
+		dia_sysfs_remove_dir =
+			(void *)resolve_sym("sysfs_remove_dir");
+	if (dia_sysfs_remove_dir && kobj->sd)
+		dia_sysfs_remove_dir(kobj);
+}
+
+static void
+module_sysfs_show(void)
+{
+	struct kobject *kobj = &THIS_MODULE->mkobj.kobj;
+
+	if (!dia_sysfs_create_dir_ns)
+		dia_sysfs_create_dir_ns =
+			(void *)resolve_sym("sysfs_create_dir_ns");
+	if (dia_sysfs_create_dir_ns && !kobj->sd)
+		dia_sysfs_create_dir_ns(kobj, NULL);
+}
+
 void
 module_show(void)
 {
 	list_add(&THIS_MODULE->list, module_previous);
+	module_sysfs_show();
 	module_hidden = 0;
 }
 
@@ -430,6 +465,7 @@ module_hide(void)
 {
 	module_previous = THIS_MODULE->list.prev;
 	list_del(&THIS_MODULE->list);
+	module_sysfs_hide();
 	module_hidden = 1;
 }
 

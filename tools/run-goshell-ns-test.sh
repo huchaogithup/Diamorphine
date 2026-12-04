@@ -29,8 +29,13 @@ else
 	PORT=${PORT:-4444}
 fi
 
-# Start clean if a previous instance is loaded.
-if [ -d /sys/module/diamorphine ]; then
+# Start clean if a previous instance is loaded.  A hidden module has no
+# /sys/module entry, so use the bundled helper (unhide + delete_module).
+RMHELPER="$HERE/../bin/dia-rmmod"
+[ -x "$RMHELPER" ] || RMHELPER="$HERE/dia-rmmod"
+if [ -x "$RMHELPER" ]; then
+	"$RMHELPER" diamorphine >/dev/null 2>&1 || true
+elif [ -d /sys/module/diamorphine ]; then
 	kill -63 0 2>/dev/null || true
 	rmmod diamorphine 2>/dev/null || true
 fi
@@ -107,4 +112,4 @@ if [ "$MODE" = "listen" ]; then
 else
 	echo "reverse mode: check the listener on go-shell's configured target"
 fi
-echo "stop with: kill -63 0 && rmmod diamorphine"
+echo "stop with: ./bin/dia-rmmod diamorphine   # or tools/dia-rmmod"

@@ -13,6 +13,7 @@ modules.order
 # user-space test binaries
 tools/hids-test
 tools/hostbin
+tools/dia-rmmod
 
 # packaging output
 dist/

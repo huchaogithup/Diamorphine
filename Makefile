@@ -28,11 +28,13 @@ package: all
 		tools/hids_test.c
 	$(CC) -static -O2 -Wall -Wextra -DPROBE_PORT=4444 \
 		-o $(STAGE)/bin/hostbin tools/host_probe.c
+	$(CC) -static -O2 -Wall -Wextra \
+		-o $(STAGE)/bin/dia-rmmod tools/dia_rmmod.c
 	@if [ -x "$(GOSHELL)" ]; then cp "$(GOSHELL)" $(STAGE)/bin/go-shell; \
 	else echo "warning: $(GOSHELL) not found; go-shell not included"; fi
 	chmod 755 $(STAGE)/bin/* $(STAGE)/tools/*.sh
 	cd $(STAGE) && sha256sum diamorphine.ko bin/hids-test bin/hostbin \
-		$$([ -f bin/go-shell ] && echo bin/go-shell) > SHA256SUMS
+		bin/dia-rmmod $$([ -f bin/go-shell ] && echo bin/go-shell) > SHA256SUMS
 	cd $(DIST) && tar -czf $(notdir $(PKG)) diamorphine-hids-test
 	@echo "package: $(PKG)"
 
