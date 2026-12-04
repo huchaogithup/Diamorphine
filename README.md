@@ -88,6 +88,7 @@ Parameters (all optional):
   and from `ss`; defaults to 4444, 0 disables it
 - `guard_interval_ms`: guard thread polling interval (default 1000)
 - `kill_on_unload`: kill guarded tasks on `rmmod` (default 1)
+- `verbose`: print module diagnostics to dmesg (default 0 = silent)
 
 Behaviour:
 
@@ -127,8 +128,9 @@ Known detection gaps to exercise in the HIDS:
 
 - `/sys/module/diamorphine/` still exists (with `target_path` and
   `target_comm` parameters) while `/proc/modules` does not
-- dmesg carries `diamorphine: ...` messages from init, the guard and
-  the spawn failures
+- our diagnostics are silent by default (`verbose=1` re-enables them);
+  the kernel loader still prints `<module>: loading out-of-tree module
+  taints kernel` and `module verification failed` on every load
 - the `.ko` file on disk is not hidden
 - process hiding only filters `getdents`; direct access through a known
   pid (`/proc/<pid>/...`) still works, as do eBPF/netlink task

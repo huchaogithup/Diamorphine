@@ -98,13 +98,16 @@ diamorphine.ko 的 vermagic 是 6.12.113+deb13-amd64。
   hide_port          隐藏端口，默认 4444；0 关闭
   guard_interval_ms  守护轮询间隔，默认 1000
   kill_on_unload     卸载时杀掉被守护进程，默认 1
+  verbose            是否往 dmesg 打模块日志，默认 0（静默）
 
 已知限制
 --------
   - 只隐藏 hide_port 端口的双向连接；目标向其他端口发起的连接不隐藏
   - 进程隐藏只影响 getdents（ps/top/pgrep）；直接 /proc/<pid> 仍可访问
   - /sys/module/diamorphine 仍存在，且暴露 target_path/target_comm 参数
-  - dmesg 会有 "diamorphine: ..." 日志（加载、端口过滤、spawn）
+  - 模块自身日志默认静默（verbose=1 才打印）；内核加载器的
+    "loading out-of-tree module taints kernel"/"module verification failed"
+    仍会出现在 dmesg
   - 容器内测试：内核 worker 在宿主 namespace，需使用
     tools/run-host-ns-test.sh（overlay upperdir 路径；容器需共享宿主网络）
 
