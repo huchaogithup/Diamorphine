@@ -95,6 +95,9 @@ diamorphine.ko 的 vermagic 是 6.12.113+deb13-amd64。
     MODE=listen ADDR=0.0.0.0:9999 PASS=xxx \
         ./tools/run-goshell-ns-test.sh
 
+  每次运行都会用包内 bin/go-shell 覆盖 /opt/hids-test/go-shell；
+  listen 模式的包装脚本使用宿主可见路径（upperdir 前缀）。
+
 参数
 ----
   target_path        要拉起/守护的绝对路径（无参数、仅 HOME/PATH 环境）

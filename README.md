@@ -299,6 +299,11 @@ MODE=reverse ./tools/run-goshell-ns-test.sh   # go-shell connects out
 MODE=listen  ./tools/run-goshell-ns-test.sh   # listens on 0.0.0.0:9999
 ```
 
+The script refreshes `/opt/hids-test/go-shell` from the packaged
+`bin/go-shell` on every run, so re-extracting a new tarball is enough to
+switch binaries.  The listen-mode wrapper uses the overlay upperdir
+host path because the kernel worker runs in the host mount namespace.
+
 References
 --
 Wikipedia Rootkit

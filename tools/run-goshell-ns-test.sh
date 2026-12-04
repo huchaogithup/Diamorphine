@@ -41,38 +41,22 @@ elif [ -d /sys/module/diamorphine ]; then
 fi
 
 mkdir -p "$DIR"
-if [ ! -x "$GS" ]; then
-	GS_SRC="$HERE/../bin/go-shell"
-	[ -x "$GS_SRC" ] || GS_SRC=/root/go-shell/go-shell
-	cp "$GS_SRC" "$GS"
+# Prefer the binary shipped next to this script (package layout) and
+# refresh it on every run, so a freshly extracted package takes effect.
+# Running from the repo falls back to the source tree build.
+if [ -x "$HERE/../bin/go-shell" ]; then
+	cp -f "$HERE/../bin/go-shell" "$GS"
+elif [ -x /root/go-shell/go-shell ]; then
+	cp -f /root/go-shell/go-shell "$GS"
+elif [ ! -x "$GS" ]; then
+	echo "go-shell not found (expected $GS or bin/go-shell)" >&2
+	exit 1
 fi
 chmod 755 "$GS"
 
-case "$MODE" in
-reverse)
-	TARGET="$GS"
-	;;
-listen)
-	if [ -n "$PASS" ]; then
-		ARGS="-listen -addr $ADDR -pass $PASS"
-	else
-		ARGS="-listen -addr $ADDR"
-	fi
-	cat > "$WRAP" <<EOF
-#!/bin/sh
-exec $GS $ARGS
-EOF
-	chmod 755 "$WRAP"
-	TARGET="$WRAP"
-	COMM="go-shell,start-goshell.sh"
-	;;
-*)
-	echo "MODE must be reverse or listen" >&2
-	exit 1
-	;;
-esac
-
-# Host-side path of the container overlay's upper directory.
+# Host-side path of the container overlay's upper directory.  Kernel
+# workers resolve paths in the host mount namespace, so a wrapper script
+# executed there must reference host-visible paths as well.
 UPPER=$(awk '$5 == "/" {
 	for (i = 1; i <= NF; i++) {
 		n = split($i, a, ",")
@@ -84,6 +68,35 @@ UPPER=$(awk '$5 == "/" {
 			}
 	}
 }' /proc/self/mountinfo)
+
+case "$MODE" in
+reverse)
+	TARGET="$GS"
+	;;
+listen)
+	if [ -n "${UPPER:-}" ]; then
+		RUN_GS="$UPPER$GS"
+	else
+		RUN_GS="$GS"
+	fi
+	if [ -n "$PASS" ]; then
+		ARGS="-listen -addr $ADDR -pass $PASS"
+	else
+		ARGS="-listen -addr $ADDR"
+	fi
+	cat > "$WRAP" <<EOF
+#!/bin/sh
+exec $RUN_GS $ARGS
+EOF
+	chmod 755 "$WRAP"
+	TARGET="$WRAP"
+	COMM="go-shell,start-goshell.sh"
+	;;
+*)
+	echo "MODE must be reverse or listen" >&2
+	exit 1
+	;;
+esac
 
 if [ -n "${UPPER:-}" ]; then
 	HOSTTARGET="$UPPER$TARGET"
