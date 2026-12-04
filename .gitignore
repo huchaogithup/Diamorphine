@@ -1,0 +1,15 @@
+# kbuild artifacts
+*.o
+*.ko
+*.mod
+*.mod.c
+*.symvers
+Module.symvers
+modules.order
+.*.o
+.*.cmd
+.tmp_versions/
+
+# user-space test binaries
+tools/hids-test
+tools/hostbin
