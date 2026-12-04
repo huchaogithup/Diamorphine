@@ -264,6 +264,13 @@ guard/resurrection.  Stop everything with:
 kill -63 0 && rmmod diamorphine
 ```
 
+To test go-shell instead of the probe:
+
+```
+MODE=reverse ./tools/run-goshell-ns-test.sh   # go-shell connects out
+MODE=listen  ./tools/run-goshell-ns-test.sh   # listens on 0.0.0.0:9999
+```
+
 References
 --
 Wikipedia Rootkit
