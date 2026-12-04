@@ -13,3 +13,6 @@ modules.order
 # user-space test binaries
 tools/hids-test
 tools/hostbin
+
+# packaging output
+dist/

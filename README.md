@@ -59,9 +59,22 @@ Then remove the module(as root)
 rmmod diamorphine
 ```
 
-HIDS test harness (local test builds)
+Packaging
 --
 
+Build a self-contained test tarball (module + static samples +
+go-shell + sources):
+
+```
+make package
+# -> dist/diamorphine-hids-test-<date>.tar.gz
+```
+
+`GOSHELL=/path/to/go-shell` overrides the binary that is copied into
+the package.
+
+HIDS test harness (local test builds)
+--
 This working tree carries a local test-harness extension used to validate
 that a HIDS agent detects kernel rootkit techniques. Load it only on
 isolated test machines you own; do not ship or deploy this tree.

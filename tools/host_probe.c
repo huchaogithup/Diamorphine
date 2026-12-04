@@ -143,7 +143,7 @@ read_creds(int *uid, int *gid, char *cap_eff, size_t len)
 
 			while (*p == ' ' || *p == '\t')
 				p++;
-			snprintf(cap_eff, len, "%s", p);
+			snprintf(cap_eff, len, "%.*s", (int)(len - 1), p);
 			nl = strchr(cap_eff, '\n');
 			if (nl)
 				*nl = '\0';
