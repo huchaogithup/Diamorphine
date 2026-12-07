@@ -47,6 +47,7 @@ diamorphine.ko 的 vermagic 是 6.12.113+deb13-amd64。
 ----
   ps -ef | grep hids-test            # 空（进程隐藏）
   grep -i ':115c' /proc/net/tcp      # 空（4444 = 0x115C，双向）
+  grep -i 4444 /proc/net/nf_conntrack # 空（conntrack 状态也过滤）
   ss -ltnp | grep 4444               # 空（sock_diag 过滤）
   lsmod | grep diamorphine           # 空（模块隐藏）
   ls /sys/module/diamorphine         # 不存在（sysfs 已隐藏）
@@ -110,6 +111,8 @@ diamorphine.ko 的 vermagic 是 6.12.113+deb13-amd64。
 已知限制
 --------
   - 只隐藏 hide_port 端口的双向连接；目标向其他端口发起的连接不隐藏
+  - conntrack 只在 /proc/net/nf_conntrack 过滤；conntrack -L(netlink)、
+    抓包和 eBPF 仍可能看到 4444
   - 进程隐藏只影响 getdents（ps/top/pgrep）；直接 /proc/<pid> 仍可访问
   - 隐藏时 /sys/module/diamorphine 不存在；kill -63 0 会重建为空目录
     （无参数文件），所以卸载请用 bin/dia-rmmod（直接 delete_module）

@@ -104,6 +104,9 @@ Behaviour:
 - the same port is removed from NETLINK_SOCK_DIAG dumps, so `ss` does
   not list it either.  The `tcp_diag/udp_diag/raw_diag` handlers are
   wrapped as soon as their modules are loaded (retried every 5 s)
+- conntrack entries whose source or destination port is `hide_port`
+  are filtered out of `/proc/net/nf_conntrack`, covering SYN_SENT,
+  ESTABLISHED, TIME_WAIT and the other conntrack states
 - the module hides itself from `/proc/modules` and `lsmod` as before
 - `/sys/module/diamorphine` is removed while hidden; `kill -63 0`
   recreates an empty directory (no parameter files), and
@@ -153,6 +156,8 @@ Known detection gaps to exercise in the HIDS:
 - `ss` full dumps are filtered through the diag handlers' `dump`
   callback; single-socket diag queries (`dump_one`), eBPF and other
   netlink consumers are not filtered
+- `conntrack -L` (ctnetlink) and packet captures are not filtered;
+  only `/proc/net/nf_conntrack` is hidden
 - a re-spawned task can stay visible for up to `guard_interval_ms`
   before the next scan hides it (the post-spawn scan usually closes
   this window immediately)
